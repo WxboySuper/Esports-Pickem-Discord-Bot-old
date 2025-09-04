@@ -291,8 +291,16 @@ Initialize the database schema and apply migrations if needed.
                 CHECK (match_time LIKE '__:__:__')    -- Enforces HH:MM:SS format
             )
         """)
-        await conn.execute("INSERT INTO Matches_new SELECT * FROM Matches")
-        await conn.execute("DROP TABLE Matches")
+        await conn.execute("""
+            INSERT INTO Matches_new (
+                match_id, team1_id, team1_name, team2_id, team2_name, region, tournament,
+                match_date, match_time, result, is_complete, match_metadata
+            )
+            SELECT
+                match_id, team1_id, team1_name, team2_id, team2_name, region, tournament,
+                match_date, match_time, result, is_complete, match_metadata
+            FROM Matches
+        """)
         await conn.execute("ALTER TABLE Matches_new RENAME TO Matches")
 
         # Add constraints to Picks table
@@ -312,8 +320,10 @@ Initialize the database schema and apply migrations if needed.
                 CHECK (points_earned IS NULL OR points_earned >= 0)
             )
         """)
-        await conn.execute("INSERT INTO Picks_new SELECT * FROM Picks")
-        await conn.execute("DROP TABLE Picks")
+        await conn.execute("""
+            INSERT INTO Picks_new (pick_id, user_id, match_id, pick_selection, pick_timestamp, is_correct, points_earned)
+            SELECT pick_id, user_id, match_id, pick_selection, pick_timestamp, is_correct, points_earned FROM Picks
+        """)
         await conn.execute("ALTER TABLE Picks_new RENAME TO Picks")
 
         # Recreate indexes
